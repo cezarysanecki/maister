@@ -172,7 +172,7 @@ ${css.replace(/\n$/, '')}
           <marker id="wp-arrow-outgoing" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse">
             <path d="M0,0 L10,5 L0,10 Z" fill="var(--accent)"></path>
           </marker>
-          <marker id="wp-arrow-revision" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="12" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+          <marker id="wp-arrow-revision" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="12" refY="6" orient="0" markerUnits="userSpaceOnUse">
             <path d="M0,0 L12,6 L0,12 Z" fill="var(--warn)"></path>
           </marker>
         </defs>
