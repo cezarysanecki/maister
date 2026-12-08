@@ -132,7 +132,7 @@ test('preview-page: a built-in writes into the project and lists its checkpoint 
   assert.match(html, /id="wp-arrow-incoming"/);
   assert.match(html, /id="wp-arrow-outgoing"/);
   assert.match(html, /id="wp-arrow-revision"/);
-  assert.match(html, /id="wp-arrow-revision" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="12" refY="6" orient="180"/);
+  assert.match(html, /id="wp-arrow-revision" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="12" refY="6" orient="0"/);
   assert.match(html, /"kind":"revise","from":"verification-approval","to":"verification"/);
   assert.match(html, /line\.setAttribute\('data-from', edge\.from\)/);
   assert.match(html, /addEventListener\('mouseenter'/);
