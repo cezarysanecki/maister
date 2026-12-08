@@ -54,7 +54,7 @@ export function renderWorkflowPreview({ located, resolved, display, warnings = [
   const title = located?.title || titleOf(display?.titles, name);
 
   const nodeHtml = layers.map((layer, index) => `
-    <div class="wp-layer" data-layer="${index}">
+    <div class="wp-layer${layer.length === 1 ? ' single' : ''}" data-layer="${index}" style="--wp-layer-columns:${layer.length}">
       ${layer.map(node => nodeCard(node, display, nodes)).join('\n')}
     </div>`).join('\n');
 
@@ -83,7 +83,8 @@ ${css.replace(/\n$/, '')}
 .fam .wp-graph { position:relative; z-index:1; min-width:720px; display:flex; flex-direction:column; gap:46px; }
 .fam .wp-edges { position:absolute; inset:0; z-index:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
 .fam .wp-edge { fill:none; stroke:var(--faint); stroke-width:1.5; marker-end:url(#wp-arrow); }
-.fam .wp-layer { display:grid; grid-template-columns:repeat(var(--wp-columns),minmax(210px,280px)); justify-content:center; gap:18px; }
+.fam .wp-layer { display:grid; grid-template-columns:repeat(var(--wp-layer-columns),minmax(280px,420px)); justify-content:center; gap:18px; }
+.fam .wp-layer.single { grid-template-columns:minmax(280px,720px); }
 .fam .wp-node { position:relative; min-width:0; padding:12px 14px; }
 .fam .wp-node.gate { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent-soft),var(--shadow); }
 .fam .wp-node.conditional { border-style:dashed; }
@@ -94,9 +95,11 @@ ${css.replace(/\n$/, '')}
 .fam .wp-node-body { margin-top:9px; }
 .fam .wp-node-body > * + * { margin-top:7px; }
 .fam .wp-line { display:grid; grid-template-columns:76px minmax(0,1fr); gap:8px; }
+.fam .wp-line.wp-choices { grid-template-columns:1fr; }
 .fam .wp-line .over { font-size:10px; letter-spacing:.8px; }
-.fam .wp-choice { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
-.fam .wp-choice + .wp-choice { margin-top:5px; }
+.fam .wp-choice-list { min-width:0; }
+.fam .wp-choice { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto; align-items:center; gap:8px; }
+.fam .wp-choice + .wp-choice { margin-top:6px; padding-top:6px; border-top:1px solid var(--border); }
 .fam .wp-arrow { color:var(--faint); }
 .fam .wp-pages code { white-space:nowrap; }
 .fam .wp-empty { padding:14px; text-align:center; color:var(--dim); }
@@ -135,6 +138,9 @@ ${css.replace(/\n$/, '')}
     </div>
   </header>
 
+  ${warningSection('Validation notes', otherWarnings, 'The workflow still resolves, but these findings should be reviewed before it is run.')}
+  ${warningSection('Dangling leaves', leafWarnings, 'These steps are not awaited by another step and may finish as side branches.')}
+
   <section class="wp-section">
     <div class="fs-hd">
       <h2 class="t-sect">Resolved graph</h2>
@@ -148,15 +154,13 @@ ${css.replace(/\n$/, '')}
           </marker>
         </defs>
       </svg>
-      <div class="wp-graph" style="--wp-columns:${Math.max(1, ...layers.map(layer => layer.length))}">
+      <div class="wp-graph">
 ${nodeHtml}
       </div>
     </div>
   </section>
 
-  ${warningSection('Dangling leaves', leafWarnings, 'These steps are not awaited by another step and may finish as side branches.')}
   ${pagesSection(pages)}
-  ${warningSection('Validation notes', otherWarnings, 'The workflow still resolves, but these findings should be reviewed before it is run.')}
 
   <footer class="wp-foot t-meta">Generated from the resolved workflow definition. Regenerate this page; do not edit it.</footer>
 </main>
@@ -252,7 +256,7 @@ function gateDetails(node, display) {
     const reruns = effect === 'revise' && typeof option?.reruns === 'string' ? ` → ${option.reruns}` : '';
     return `<div class="wp-choice"><span class="pill">${escapeHtml(labelOf(display?.option_labels, node.id, id))}</span><code>${escapeHtml(id)}</code><span class="wp-arrow">→</span><span>${escapeHtml(effect + reruns)}</span></div>`;
   }).join('');
-  return `${ask}${choices ? `<div class="wp-line"><span class="over">Choices</span><span>${choices}</span></div>` : ''}`;
+  return `${ask}${choices ? `<div class="wp-line wp-choices"><span class="over">Choices</span><div class="wp-choice-list">${choices}</div></div>` : ''}`;
 }
 
 function guardWords(when, display) {

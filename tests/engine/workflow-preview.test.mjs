@@ -110,6 +110,8 @@ test('preview-page: validation warnings put an unawaited step under dangling lea
   assert.match(html, /Dangling leaves/);
   assert.match(html, /added-node-no-dependents/);
   assert.match(html, /list the nodes that should wait for it under before:/);
+  assert.ok(html.indexOf('Dangling leaves') < html.indexOf('Resolved graph'),
+    'warnings appear before the graph');
 });
 
 test('preview-page: a built-in writes into the project and lists its checkpoint kinds and HTML pages', t => {
@@ -122,6 +124,10 @@ test('preview-page: a built-in writes into the project and lists its checkpoint 
   assert.match(html, /specification/i);
   assert.match(html, /Artifact <code>spec<\/code> gets an HTML page\./);
   assert.match(html, /Checkpoint/);
+  assert.match(html, /class="wp-layer single"/);
+  assert.match(html, /class="wp-line wp-choices"/);
+  assert.match(html, /\.fam \.wp-layer\.single \{ grid-template-columns:minmax\(280px,720px\); \}/);
+  assert.match(html, /\.fam \.wp-line\.wp-choices \{ grid-template-columns:1fr; \}/);
 });
 
 test('preview-page: an ejected built-in is distinguished from a project workflow', t => {
