@@ -43,7 +43,10 @@ export function renderWorkflowPreview({ located, resolved, display, warnings = [
     gates: nodes.filter(node => node.type === 'gate').length,
     guarded: nodes.filter(node => typeof node.when === 'string').length,
   };
-  const edges = nodes.flatMap(node => needsOf(node).map(need => [need, node.id]));
+  const edges = nodes.flatMap(node => [
+    ...needsOf(node).map(need => ({ kind: 'needs', from: need, to: node.id })),
+    ...revisionEdgesOf(node),
+  ]);
   const pages = pagesOf(located?.html_companions, nodes, display);
   const leafWarnings = warnings.filter(warning => /^(?:added-)?node-no-dependents:/.test(messageOf(warning)));
   const otherWarnings = warnings.filter(warning => !leafWarnings.includes(warning));
@@ -83,11 +86,21 @@ ${css.replace(/\n$/, '')}
 .fam .wp-graph { position:relative; z-index:1; min-width:720px; display:flex; flex-direction:column; gap:46px; }
 .fam .wp-edges { position:absolute; inset:0; z-index:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
 .fam .wp-edge { fill:none; stroke:var(--faint); stroke-width:1.5; marker-end:url(#wp-arrow); }
+.fam .wp-stage.inspecting .wp-edge:not(.incoming):not(.outgoing) { opacity:.14; }
+.fam .wp-edge.incoming { stroke:var(--info); stroke-width:3; marker-end:url(#wp-arrow-incoming); }
+.fam .wp-edge.outgoing { stroke:var(--accent); stroke-width:3; marker-end:url(#wp-arrow-outgoing); }
+.fam .wp-edge[data-kind="revise"] { opacity:0; }
+.fam .wp-edge.revision { opacity:1; stroke:var(--warn); stroke-width:3; stroke-dasharray:6 5; marker-end:url(#wp-arrow-revision); }
 .fam .wp-layer { display:grid; grid-template-columns:repeat(var(--wp-layer-columns),minmax(280px,420px)); justify-content:center; gap:18px; }
 .fam .wp-layer.single { grid-template-columns:minmax(280px,720px); }
 .fam .wp-node { position:relative; min-width:0; padding:12px 14px; }
+.fam .wp-stage.inspecting .wp-node:not(.active):not(.predecessor):not(.successor):not(.revision-target) { opacity:.38; }
 .fam .wp-node.gate { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent-soft),var(--shadow); }
 .fam .wp-node.conditional { border-style:dashed; }
+.fam .wp-node.active { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft),var(--shadow); }
+.fam .wp-node.predecessor { border-color:var(--info); }
+.fam .wp-node.successor { border-color:var(--accent); }
+.fam .wp-node.revision-target { border-color:var(--warn); }
 .fam .wp-node .fs-hd { align-items:flex-start; }
 .fam .wp-node-title { min-width:0; flex:1 1 auto; }
 .fam .wp-node-title b { display:block; overflow-wrap:anywhere; }
@@ -144,13 +157,22 @@ ${css.replace(/\n$/, '')}
   <section class="wp-section">
     <div class="fs-hd">
       <h2 class="t-sect">Resolved graph</h2>
-      <span class="t-meta fs-r">Arrows follow <code>needs</code>; dashed cards carry a guard.</span>
+      <span class="t-meta fs-r">Hover or focus a card to highlight dependencies and dashed revise paths. Dashed cards carry a guard.</span>
     </div>
     <div class="wp-stage">
       <svg class="wp-edges" aria-hidden="true">
         <defs>
           <marker id="wp-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
             <path d="M0,0 L8,4 L0,8 Z" fill="var(--faint)"></path>
+          </marker>
+          <marker id="wp-arrow-incoming" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L8,4 L0,8 Z" fill="var(--info)"></path>
+          </marker>
+          <marker id="wp-arrow-outgoing" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L8,4 L0,8 Z" fill="var(--accent)"></path>
+          </marker>
+          <marker id="wp-arrow-revision" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
+            <path d="M0,0 L8,4 L0,8 Z" fill="var(--warn)"></path>
           </marker>
         </defs>
       </svg>
@@ -177,6 +199,7 @@ ${js.replace(/\n$/, '')}
   var graph = document.querySelector('.wp-graph');
   var svg = document.querySelector('.wp-edges');
   var ns = 'http://www.w3.org/2000/svg';
+  var inspected = null;
 
   function draw() {
     if (!stage || !graph || !svg) return;
@@ -190,8 +213,9 @@ ${js.replace(/\n$/, '')}
     var old = svg.querySelectorAll('.wp-edge');
     for (var i = 0; i < old.length; i++) old[i].remove();
     for (var j = 0; j < edges.length; j++) {
-      var from = graph.querySelector('[data-node="' + edges[j][0] + '"]');
-      var to = graph.querySelector('[data-node="' + edges[j][1] + '"]');
+      var edge = edges[j];
+      var from = graph.querySelector('[data-node="' + edge.from + '"]');
+      var to = graph.querySelector('[data-node="' + edge.to + '"]');
       if (!from || !to) continue;
       var a = from.getBoundingClientRect();
       var b = to.getBoundingClientRect();
@@ -199,14 +223,79 @@ ${js.replace(/\n$/, '')}
       var y1 = a.bottom - stageBox.top + stage.scrollTop;
       var x2 = b.left - stageBox.left + stage.scrollLeft + b.width / 2;
       var y2 = b.top - stageBox.top + stage.scrollTop;
-      var mid = y1 + Math.max(18, (y2 - y1) / 2);
       var line = document.createElementNS(ns, 'path');
       line.setAttribute('class', 'wp-edge');
-      line.setAttribute('d', 'M' + x1 + ',' + y1 + ' C' + x1 + ',' + mid + ' ' + x2 + ',' + mid + ' ' + x2 + ',' + y2);
+      line.setAttribute('data-kind', edge.kind);
+      line.setAttribute('data-from', edge.from);
+      line.setAttribute('data-to', edge.to);
+      if (edge.kind === 'revise') {
+        y1 = a.top - stageBox.top + stage.scrollTop;
+        y2 = b.bottom - stageBox.top + stage.scrollTop;
+        var left = Math.min(a.left, b.left) - stageBox.left + stage.scrollLeft;
+        var right = Math.max(a.right, b.right) - stageBox.left + stage.scrollLeft;
+        var side = left > width - right ? Math.max(12, left - 32) : Math.min(width - 12, right + 32);
+        line.setAttribute('d', 'M' + x1 + ',' + y1 + ' C' + side + ',' + (y1 - 24) + ' ' + side + ',' + (y2 + 24) + ' ' + x2 + ',' + y2);
+      } else {
+        var mid = y1 + Math.max(18, (y2 - y1) / 2);
+        line.setAttribute('d', 'M' + x1 + ',' + y1 + ' C' + x1 + ',' + mid + ' ' + x2 + ',' + mid + ' ' + x2 + ',' + y2);
+      }
       svg.appendChild(line);
+    }
+    if (inspected) inspect(inspected);
+  }
+
+  function clearInspection() {
+    stage.classList.remove('inspecting');
+    var marked = stage.querySelectorAll('.active, .predecessor, .successor, .revision-target, .incoming, .outgoing, .revision');
+    for (var i = 0; i < marked.length; i++) {
+      marked[i].classList.remove('active', 'predecessor', 'successor', 'revision-target', 'incoming', 'outgoing', 'revision');
     }
   }
 
+  function inspect(node) {
+    clearInspection();
+    inspected = node;
+    stage.classList.add('inspecting');
+    node.classList.add('active');
+    var id = node.getAttribute('data-node');
+    var lines = svg.querySelectorAll('.wp-edge');
+    for (var i = 0; i < lines.length; i++) {
+      var from = lines[i].getAttribute('data-from');
+      var to = lines[i].getAttribute('data-to');
+      var kind = lines[i].getAttribute('data-kind');
+      if (kind === 'revise' && from === id) {
+        lines[i].classList.add('revision');
+        var revisionTarget = graph.querySelector('[data-node="' + to + '"]');
+        if (revisionTarget) revisionTarget.classList.add('revision-target');
+        continue;
+      }
+      if (kind !== 'needs') continue;
+      if (to === id) {
+        lines[i].classList.add('incoming');
+        var predecessor = graph.querySelector('[data-node="' + from + '"]');
+        if (predecessor) predecessor.classList.add('predecessor');
+      }
+      if (from === id) {
+        lines[i].classList.add('outgoing');
+        var successor = graph.querySelector('[data-node="' + to + '"]');
+        if (successor) successor.classList.add('successor');
+      }
+    }
+  }
+
+  function stopInspecting(node) {
+    if (document.activeElement === node) return;
+    inspected = null;
+    clearInspection();
+  }
+
+  var cards = graph.querySelectorAll('.wp-node');
+  for (var i = 0; i < cards.length; i++) {
+    cards[i].addEventListener('mouseenter', function () { inspect(this); });
+    cards[i].addEventListener('mouseleave', function () { stopInspecting(this); });
+    cards[i].addEventListener('focus', function () { inspect(this); });
+    cards[i].addEventListener('blur', function () { inspected = null; clearInspection(); });
+  }
   draw();
   window.addEventListener('resize', draw);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
@@ -226,7 +315,7 @@ function nodeCard(node, display, nodes) {
   const gateKind = node.type === 'gate' ? display?.gate_kinds?.[node.id] ?? null : null;
   const byId = new Map(nodes.map(entry => [entry.id, entry]));
   const asked = node.type === 'gate' && skipGuardAsks(node, nodeKindIn(byId));
-  return `<article class="card wp-node ${kinds.join(' ')}" data-node="${escapeHtml(node.id)}">
+  return `<article class="card wp-node ${kinds.join(' ')}" data-node="${escapeHtml(node.id)}" tabindex="0">
         <div class="fs-hd">
           <div class="wp-node-title">
             <b class="t-row">${escapeHtml(title)}</b>
@@ -337,6 +426,14 @@ function layersOf(nodes) {
 
 function needsOf(node) {
   return Array.isArray(node?.needs) ? node.needs : [];
+}
+
+function revisionEdgesOf(node) {
+  if (!isMap(node?.options)) return [];
+  return Object.values(node.options).flatMap(option => {
+    if (effectOf(option) !== 'revise' || typeof option?.reruns !== 'string') return [];
+    return [{ kind: 'revise', from: node.id, to: option.reruns }];
+  });
 }
 
 function countTile(value, label) {

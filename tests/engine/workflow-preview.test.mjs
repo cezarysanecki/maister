@@ -128,6 +128,17 @@ test('preview-page: a built-in writes into the project and lists its checkpoint 
   assert.match(html, /class="wp-line wp-choices"/);
   assert.match(html, /\.fam \.wp-layer\.single \{ grid-template-columns:minmax\(280px,720px\); \}/);
   assert.match(html, /\.fam \.wp-line\.wp-choices \{ grid-template-columns:1fr; \}/);
+  assert.match(html, /data-node="verification-approval" tabindex="0"/);
+  assert.match(html, /id="wp-arrow-incoming"/);
+  assert.match(html, /id="wp-arrow-outgoing"/);
+  assert.match(html, /id="wp-arrow-revision"/);
+  assert.match(html, /"kind":"revise","from":"verification-approval","to":"verification"/);
+  assert.match(html, /line\.setAttribute\('data-from', edge\.from\)/);
+  assert.match(html, /addEventListener\('mouseenter'/);
+  assert.match(html, /addEventListener\('focus'/);
+  assert.match(html, /\.wp-edge\.incoming \{ stroke:var\(--info\)/);
+  assert.match(html, /\.wp-edge\.outgoing \{ stroke:var\(--accent\)/);
+  assert.match(html, /\.wp-edge\.revision \{ opacity:1; stroke:var\(--warn\)/);
 });
 
 test('preview-page: an ejected built-in is distinguished from a project workflow', t => {
