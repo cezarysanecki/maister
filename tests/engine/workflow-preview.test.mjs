@@ -139,6 +139,10 @@ test('preview-page: a built-in writes into the project and lists its checkpoint 
   assert.match(html, /\.wp-edge\.incoming \{ stroke:var\(--info\)/);
   assert.match(html, /\.wp-edge\.outgoing \{ stroke:var\(--accent\)/);
   assert.match(html, /\.wp-edge\.revision \{ opacity:1; stroke:var\(--warn\)/);
+  assert.match(html, /x1 = a\.left - stageBox\.left \+ stage\.scrollLeft/);
+  assert.match(html, /y1 = a\.top - stageBox\.top \+ stage\.scrollTop \+ a\.height \/ 2/);
+  assert.match(html, /x2 = b\.left - stageBox\.left \+ stage\.scrollLeft/);
+  assert.match(html, /y2 = b\.top - stageBox\.top \+ stage\.scrollTop \+ b\.height \/ 2/);
 });
 
 test('preview-page: an ejected built-in is distinguished from a project workflow', t => {

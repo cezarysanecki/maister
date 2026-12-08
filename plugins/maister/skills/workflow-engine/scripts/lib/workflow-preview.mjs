@@ -229,12 +229,12 @@ ${js.replace(/\n$/, '')}
       line.setAttribute('data-from', edge.from);
       line.setAttribute('data-to', edge.to);
       if (edge.kind === 'revise') {
-        y1 = a.top - stageBox.top + stage.scrollTop;
-        y2 = b.bottom - stageBox.top + stage.scrollTop;
-        var left = Math.min(a.left, b.left) - stageBox.left + stage.scrollLeft;
-        var right = Math.max(a.right, b.right) - stageBox.left + stage.scrollLeft;
-        var side = left > width - right ? Math.max(12, left - 32) : Math.min(width - 12, right + 32);
-        line.setAttribute('d', 'M' + x1 + ',' + y1 + ' C' + side + ',' + (y1 - 24) + ' ' + side + ',' + (y2 + 24) + ' ' + x2 + ',' + y2);
+        x1 = a.left - stageBox.left + stage.scrollLeft;
+        y1 = a.top - stageBox.top + stage.scrollTop + a.height / 2;
+        x2 = b.left - stageBox.left + stage.scrollLeft;
+        y2 = b.top - stageBox.top + stage.scrollTop + b.height / 2;
+        var side = Math.max(12, Math.min(x1, x2) - 32);
+        line.setAttribute('d', 'M' + x1 + ',' + y1 + ' C' + side + ',' + y1 + ' ' + side + ',' + y2 + ' ' + x2 + ',' + y2);
       } else {
         var mid = y1 + Math.max(18, (y2 - y1) / 2);
         line.setAttribute('d', 'M' + x1 + ',' + y1 + ' C' + x1 + ',' + mid + ' ' + x2 + ',' + mid + ' ' + x2 + ',' + y2);
