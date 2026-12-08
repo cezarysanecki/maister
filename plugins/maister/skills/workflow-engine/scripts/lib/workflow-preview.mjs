@@ -172,7 +172,7 @@ ${css.replace(/\n$/, '')}
           <marker id="wp-arrow-outgoing" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse">
             <path d="M0,0 L10,5 L0,10 Z" fill="var(--accent)"></path>
           </marker>
-          <marker id="wp-arrow-revision" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="12" refY="6" orient="0" markerUnits="userSpaceOnUse">
+          <marker id="wp-arrow-revision" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="12" refY="6" orient="auto" markerUnits="userSpaceOnUse">
             <path d="M0,0 L12,6 L0,12 Z" fill="var(--warn)"></path>
           </marker>
         </defs>
@@ -235,7 +235,7 @@ ${js.replace(/\n$/, '')}
         x2 = b.left - stageBox.left + stage.scrollLeft;
         y2 = b.top - stageBox.top + stage.scrollTop + b.height / 2;
         var side = Math.max(12, Math.min(x1, x2) - 32);
-        line.setAttribute('d', 'M' + x1 + ',' + y1 + ' C' + side + ',' + y1 + ' ' + side + ',' + y2 + ' ' + x2 + ',' + y2);
+        line.setAttribute('d', 'M' + x1 + ',' + y1 + ' C' + side + ',' + (y1 - 32) + ' ' + side + ',' + (y2 + 32) + ' ' + x2 + ',' + y2);
       } else {
         var mid = y1 + Math.max(18, (y2 - y1) / 2);
         line.setAttribute('d', 'M' + x1 + ',' + y1 + ' C' + x1 + ',' + mid + ' ' + x2 + ',' + mid + ' ' + x2 + ',' + y2);
