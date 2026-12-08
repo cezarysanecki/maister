@@ -84,13 +84,14 @@ ${css.replace(/\n$/, '')}
 .fam .wp-section > .fs-hd { margin-bottom:8px; }
 .fam .wp-stage { position:relative; overflow:auto; min-height:280px; padding:24px; border:1px solid var(--border); border-radius:10px; background:var(--stage); }
 .fam .wp-graph { position:relative; z-index:1; min-width:720px; display:flex; flex-direction:column; gap:46px; }
-.fam .wp-edges { position:absolute; inset:0; z-index:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
-.fam .wp-edge { fill:none; stroke:var(--faint); stroke-width:1.5; marker-end:url(#wp-arrow); }
-.fam .wp-stage.inspecting .wp-edge:not(.incoming):not(.outgoing) { opacity:.14; }
+.fam .wp-edges { position:absolute; inset:0; z-index:2; width:100%; height:100%; pointer-events:none; overflow:visible; }
+.fam .wp-edge { fill:none; opacity:0; stroke:var(--faint); stroke-width:1.5; marker-end:url(#wp-arrow); }
 .fam .wp-edge.incoming { stroke:var(--info); stroke-width:3; marker-end:url(#wp-arrow-incoming); }
 .fam .wp-edge.outgoing { stroke:var(--accent); stroke-width:3; marker-end:url(#wp-arrow-outgoing); }
 .fam .wp-edge[data-kind="revise"] { opacity:0; }
-.fam .wp-edge.revision { opacity:1; stroke:var(--warn); stroke-width:3; stroke-dasharray:6 5; marker-end:url(#wp-arrow-revision); }
+.fam .wp-edge.incoming,
+.fam .wp-edge.outgoing { opacity:1; }
+.fam .wp-edge.revision { opacity:1; stroke:var(--warn); stroke-width:4; stroke-dasharray:9 5; marker-end:url(#wp-arrow-revision); }
 .fam .wp-layer { display:grid; grid-template-columns:repeat(var(--wp-layer-columns),minmax(280px,420px)); justify-content:center; gap:18px; }
 .fam .wp-layer.single { grid-template-columns:minmax(280px,720px); }
 .fam .wp-node { position:relative; min-width:0; padding:12px 14px; }
@@ -162,17 +163,17 @@ ${css.replace(/\n$/, '')}
     <div class="wp-stage">
       <svg class="wp-edges" aria-hidden="true">
         <defs>
-          <marker id="wp-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
-            <path d="M0,0 L8,4 L0,8 Z" fill="var(--faint)"></path>
+          <marker id="wp-arrow" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0,0 L10,5 L0,10 Z" fill="var(--faint)"></path>
           </marker>
-          <marker id="wp-arrow-incoming" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
-            <path d="M0,0 L8,4 L0,8 Z" fill="var(--info)"></path>
+          <marker id="wp-arrow-incoming" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0,0 L10,5 L0,10 Z" fill="var(--info)"></path>
           </marker>
-          <marker id="wp-arrow-outgoing" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
-            <path d="M0,0 L8,4 L0,8 Z" fill="var(--accent)"></path>
+          <marker id="wp-arrow-outgoing" viewBox="0 0 10 10" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0,0 L10,5 L0,10 Z" fill="var(--accent)"></path>
           </marker>
-          <marker id="wp-arrow-revision" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth">
-            <path d="M0,0 L8,4 L0,8 Z" fill="var(--warn)"></path>
+          <marker id="wp-arrow-revision" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="12" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0,0 L12,6 L0,12 Z" fill="var(--warn)"></path>
           </marker>
         </defs>
       </svg>

@@ -132,13 +132,16 @@ test('preview-page: a built-in writes into the project and lists its checkpoint 
   assert.match(html, /id="wp-arrow-incoming"/);
   assert.match(html, /id="wp-arrow-outgoing"/);
   assert.match(html, /id="wp-arrow-revision"/);
+  assert.match(html, /id="wp-arrow-revision" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="12" refY="6" orient="auto"/);
   assert.match(html, /"kind":"revise","from":"verification-approval","to":"verification"/);
   assert.match(html, /line\.setAttribute\('data-from', edge\.from\)/);
   assert.match(html, /addEventListener\('mouseenter'/);
   assert.match(html, /addEventListener\('focus'/);
+  assert.match(html, /\.fam \.wp-edges \{[^}]*z-index:2/);
+  assert.match(html, /\.fam \.wp-edge \{ fill:none; opacity:0;/);
   assert.match(html, /\.wp-edge\.incoming \{ stroke:var\(--info\)/);
   assert.match(html, /\.wp-edge\.outgoing \{ stroke:var\(--accent\)/);
-  assert.match(html, /\.wp-edge\.revision \{ opacity:1; stroke:var\(--warn\)/);
+  assert.match(html, /\.wp-edge\.revision \{ opacity:1; stroke:var\(--warn\); stroke-width:4;/);
   assert.match(html, /x1 = a\.left - stageBox\.left \+ stage\.scrollLeft/);
   assert.match(html, /y1 = a\.top - stageBox\.top \+ stage\.scrollTop \+ a\.height \/ 2/);
   assert.match(html, /x2 = b\.left - stageBox\.left \+ stage\.scrollLeft/);
