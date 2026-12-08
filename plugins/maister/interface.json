@@ -1832,6 +1832,15 @@
           "value-not-flow-safe"
         ]
       },
+      "preview-page": {
+        "flags": [
+          "name",
+          "no-open",
+          "overlay",
+          "profile"
+        ],
+        "refusals": []
+      },
       "prior-context": {
         "flags": [
           "background",
@@ -2600,7 +2609,7 @@
       "display.mjs"
     ]
   },
-  "interface_version": "2.23",
+  "interface_version": "2.24",
   "mcp": {
     "servers": [],
     "tools": [

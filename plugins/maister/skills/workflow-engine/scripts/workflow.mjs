@@ -11,6 +11,11 @@
  *   validate       --definition and/or repeatable --overlay   JSON on stdout
  *   resolve        --definition, --overlay…, --profile        JSON on stdout
  *   diagram        the same, plus optional --out              Mermaid text
+ *   preview-page   --name, optional --overlay…, --profile and --no-open
+ *                                                             JSON on stdout
+ *                  (the resolved workflow written as the self-contained
+ *                  .maister/workflows/<name>.preview.html and opened in the
+ *                  default browser unless opening is disabled; starts no run)
  *   locate         optional --name, with it --overlay…, --profile   JSON on stdout
  *                  (one workflow found by the name it is run by, with the
  *                  --definition and --overlay values the three verbs above
@@ -286,6 +291,7 @@ import { NOTE_LINE, NO_OPTIONS_LINE, QUESTION_LINE, askText, gateTarget, printed
 // read from a fixed file instead of stdin.
 import { anchoredFile, consume as consumeFile, readFileText } from '../../../lib/input-file.mjs';
 import { GROUP_ID_RULE, parseGroupList } from './lib/group-id.mjs';
+import { openFile, optedOut } from '../../../lib/open-file.mjs';
 import { rowSuffix } from './lib/reference.mjs';
 // Shared with the umbrella runtime too: one bounded read of a document on stdin.
 import { readStdin, STDIN_IDLE_MS } from '../../../lib/stdin.mjs';
@@ -298,6 +304,7 @@ const VERBS = {
   validate: { module: 'graph.mjs', flags: ['definition', 'overlay', 'profile', 'short'] },
   resolve: { module: 'graph.mjs', flags: ['definition', 'overlay', 'profile', 'short'] },
   diagram: { module: 'diagram.mjs', flags: ['definition', 'overlay', 'profile', 'out'] },
+  'preview-page': { module: 'workflow-preview.mjs', flags: ['name', 'overlay', 'profile', 'no-open'] },
   // The name lookup the three verbs above do not do: they take paths, and a
   // run starts from a name. Read-only, and the name is optional — without it
   // the verb lists every workflow the project itself can run by name. The
@@ -471,6 +478,7 @@ const USAGE = {
   validate: '[--definition=<definition file>] [--overlay=<overlay file>…] [--profile=<name>] [--short], at least one of --definition and --overlay',
   resolve: '--definition=<definition file> [--overlay=<overlay file>…] [--profile=<name>] [--short]',
   diagram: '--definition=<definition file> [--overlay=<overlay file>…] [--profile=<name>] [--out=<file>]',
+  'preview-page': '--name=<workflow name> [--overlay=<overlay file>…] [--profile=<name>] [--no-open]',
   locate: '[--name=<workflow name> [--overlay=<overlay file>…] [--profile=<name>] | --state=<state file>]',
   'wave-start': '--plan=<implementation-plan.md> --wave=<wave number> --groups=<id>[,<id>…]',
   'group-done': '--plan=<implementation-plan.md> --groups=<id>[,<id>…] --entry-file=<plan folder>/.work-log-entry.md',
@@ -924,6 +932,107 @@ async function runDiagram(flags) {
   } else {
     process.stdout.write(text);
   }
+  return EXIT.OK;
+}
+
+/**
+ * Draw one named workflow before it starts.
+ *
+ * Name lookup happens here rather than in the authoring skill, so a built-in,
+ * an eject, a generated workflow and an overlay use the exact same precedence
+ * as a run. The page always lands in the project workflow home, never beside a
+ * built-in inside the installed plugin.
+ */
+async function runPreviewPage(flags) {
+  if (!flags.name) throw new UsageError('preview-page needs --name');
+  if (await nodeTooOld()) return EXIT.REJECTED;
+
+  const graph = await loadModule(VERBS.validate.module);
+  const root = entryOf(graph, 'projectRoot', VERBS.validate.module)();
+  const finder = await loadModule(VERBS.locate.module);
+  const locate = entryOf(finder, 'locate', VERBS.locate.module);
+  const found = locate({
+    name: flags.name,
+    overlays: flags.overlay || [],
+    profile: flags.profile ?? null,
+    project: root,
+  });
+  if (!found.ok) {
+    report(found);
+    return EXIT.REJECTED;
+  }
+
+  const absolute = file => path.isAbsolute(file) ? file : path.join(root, file);
+  const overlayFiles = [...(found.overlays || []), ...(flags.overlay || [])]
+    .map(absolute)
+    .filter((file, index, all) => all.indexOf(file) === index);
+  const definition = readDefinition(absolute(found.definition));
+  const overlays = overlayFiles.map(readDefinition);
+  const sourceErrors = [definition, ...overlays].flatMap(source => source.errors || []);
+  if (sourceErrors.length) {
+    report({ ok: false, errors: sourceErrors, warnings: [] });
+    return EXIT.REJECTED;
+  }
+
+  const validate = entryOf(graph, 'validate', VERBS.validate.module);
+  const checked = validate({
+    definition,
+    overlays,
+    profile: flags.profile ?? null,
+    mode: 'resolved',
+  });
+  if (!checked.ok) {
+    report(checked);
+    return EXIT.REJECTED;
+  }
+
+  const resolve = entryOf(graph, 'resolve', VERBS.resolve.module);
+  const resolved = resolve({
+    definition,
+    overlays,
+    profile: flags.profile ?? null,
+    degraded: isNewerFormat(definition) ? [NEWER_FORMAT] : [],
+  });
+  if (!resolved.ok) {
+    report(resolved);
+    return EXIT.REJECTED;
+  }
+
+  const displayOf = entryOf(await loadModule('display.mjs'), 'displayOf', 'display.mjs');
+  const display = displayOf({ definition, overlays, profile: flags.profile ?? null });
+  display.gate_kinds = found.gate_kinds || {};
+  const renderer = await loadModule(VERBS['preview-page'].module);
+  const render = entryOf(renderer, 'renderWorkflowPreview', VERBS['preview-page'].module);
+  const warnings = [...(checked.warnings || []), ...(resolved.warnings || [])]
+    .filter((warning, index, all) => all.findIndex(each => JSON.stringify(each) === JSON.stringify(warning)) === index);
+  const previewFrom = found.from === 'eject'
+    ? (fs.existsSync(path.join(PLUGIN_ROOT, 'skills', 'workflow-engine', 'workflows', `${found.name}.yml`)) ? 'eject' : 'project')
+    : found.from;
+  const text = render({
+    located: { ...found, from: previewFrom, overlays: overlayFiles },
+    resolved,
+    display,
+    warnings,
+  });
+  const relative = path.join('.maister', 'workflows', `${found.name}.preview.html`);
+  const file = path.join(root, relative);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text, 'utf8');
+
+  let opened = false;
+  let openReason = null;
+  if (!flags['no-open'] && !optedOut()) {
+    openReason = await openFile(file);
+    opened = openReason === null;
+    if (openReason !== null) process.stderr.write(`warning: the workflow preview did not open (${openReason}); open ${relative} in a browser\n`);
+  }
+  report({
+    ok: true,
+    file: relative.split(path.sep).join('/'),
+    opened,
+    ...(openReason === null ? {} : { open_reason: openReason }),
+    warnings,
+  });
   return EXIT.OK;
 }
 
@@ -2370,6 +2479,7 @@ const RUNNERS = {
   validate: runValidate,
   resolve: runResolve,
   diagram: runDiagram,
+  'preview-page': runPreviewPage,
   locate: runLocate,
   'wave-start': runWaveStart,
   'group-done': runGroupDone,

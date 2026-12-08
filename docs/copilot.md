@@ -411,7 +411,8 @@ renamed:
   the shipped one for your project and no longer follows the plugin's updates to it;
 - a **custom workflow** is your own definition in `.maister/workflows/`;
 - `/maister:workflow-author` interviews you and writes a new workflow or an overlay, checks
-  it, and previews its steps;
+  it, and previews its steps as terminal ASCII or, with `--format=html`, as a branded page in
+  `.maister/workflows/<name>.preview.html`;
 - `/maister:run <name>` starts a workflow by name, `/maister:run --list` lists the
   project's own, and `/maister:run <name> --check` validates one without starting it.
 

@@ -120,7 +120,7 @@ subcommands. How definitions and overlays work is in [Extending Maister](extendi
 | `overlay <builtin>` | Shows what the built-in lets an overlay change, then writes `<builtin>.overlay.yml` (plus `.overlay.md` when you add steps of your own). When a change needs an eject rather than an overlay, it tells you |
 | `check [<name> \| --all]` | The `/maister:run <name> --check` report, plus checks the validator does not make: the skills and agents a step calls, the prose sections, the HTML pages Maister draws for a step and whether the workflow says it changes code. `--all` checks every workflow and overlay in the project, which is worth running after a plugin update |
 | `nodes <builtin>` | The built-in's steps in order, with what each needs, its guard, its values and artifacts, each checkpoint's kind, which steps can be disabled cleanly and which make good `before:` anchors |
-| `preview <name>` | Draws the resolved graph as ASCII: the overlays and profile applied, every guard in words, and steps that nothing waits for |
+| `preview <name> [--format=ascii\|html]` | Draws the resolved graph. ASCII is the default and may be selected explicitly; HTML writes `.maister/workflows/<name>.preview.html` in Maister's HTML style and opens it in the browser. Both include the applied overlays and profile, every guard in words, and steps that nothing waits for |
 
 `--overlay=PATH` and `--profile=NAME` work with `check` and `preview` as they do with `/maister:run`.
 
@@ -131,7 +131,8 @@ subcommands. How definitions and overlays work is in [Extending Maister](extendi
 /maister:workflow-author nodes development
 /maister:workflow-author check release-notes
 /maister:workflow-author check --all
-/maister:workflow-author preview development --profile=quick
+/maister:workflow-author preview development --format=ascii --profile=quick
+/maister:workflow-author preview release-notes --format=html
 ```
 
 ---

@@ -83,6 +83,23 @@ test('a gate\'s kind is asked in new, routed in overlay, advised in check and sh
   assert.match(docs, /it labels the gate and never changes who may answer it or how it is asked/);
 });
 
+test('preview offers explicit ASCII and branded HTML while keeping ASCII as the default', () => {
+  const body = part(skill, '`preview <name>`');
+  assert.match(body, /`--format` is `ascii` or `html`/);
+  assert.match(body, /With no flag it is `ascii`; an explicit `--format=ascii` is the\s+same preview/);
+  assert.match(body, /Refuse any other value before running a verb/);
+  assert.match(body, /Run `preview-page --name=<name>`/);
+  assert.match(body, /`.maister\/workflows\/<name>\.preview\.html`/);
+  assert.match(body, /Maister's canonical HTML\s+family/);
+  assert.match(body, /Never write or\s+edit the page by hand/);
+  assert.match(body, /starts no run,\s+freezes no graph and writes no state/);
+
+  const docs = fs.readFileSync(path.join(ROOT, 'docs/commands.md'), 'utf8');
+  assert.match(docs, /preview <name> \[--format=ascii\\\|html\]/);
+  assert.match(docs, /preview development --format=ascii/);
+  assert.match(docs, /preview release-notes --format=html/);
+});
+
 test('the skill cites no docs/ page, and extending.md agrees with the engine on the section-less step', () => {
   assert.doesNotMatch(skill, /docs\//, 'the shipped skill cites no repository docs');
   const docs = fs.readFileSync(EXTENDING, 'utf8');

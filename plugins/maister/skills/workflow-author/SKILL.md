@@ -1,7 +1,7 @@
 ---
 name: maister:workflow-author
-description: Helps a project author its own workflow definitions in `.maister/workflows/` — a new workflow, or an overlay of a built-in — and check them before anything runs. `new <name>` interviews the author and writes the definition with its prose companion; `overlay <builtin>` shows the built-in's attachable surface, then writes the overlay; `check` validates a workflow the way `/maister:run --check` does and adds the checks the engine does not make on executors, prose sections and artifact paths; `nodes <builtin>` lists what an overlay can attach to or disable; `preview <name>` draws the resolved graph as ASCII with every guard in words. Says plainly when a change needs an eject rather than an overlay, and what an eject costs. Writes only under `.maister/workflows/`, never freezes, writes state or runs a node — running stays with `/maister:run`.
-argument-hint: "new <name> | overlay <builtin> | check [<name> | --all] [--profile=NAME] [--overlay=PATH ...] | nodes <builtin> | preview <name> [--profile=NAME] [--overlay=PATH ...]"
+description: Helps a project author its own workflow definitions in `.maister/workflows/` — a new workflow, or an overlay of a built-in — and check them before anything runs. `new <name>` interviews the author and writes the definition with its prose companion; `overlay <builtin>` shows the built-in's attachable surface, then writes the overlay; `check` validates a workflow the way `/maister:run --check` does and adds the checks the engine does not make on executors, prose sections and artifact paths; `nodes <builtin>` lists what an overlay can attach to or disable; `preview <name>` draws the resolved graph as terminal ASCII or as a branded self-contained HTML page. Says plainly when a change needs an eject rather than an overlay, and what an eject costs. Writes only under `.maister/workflows/`, never freezes, writes state or runs a node — running stays with `/maister:run`.
+argument-hint: "new <name> | overlay <builtin> | check [<name> | --all] [--profile=NAME] [--overlay=PATH ...] | nodes <builtin> | preview <name> [--format=ascii|html] [--profile=NAME] [--overlay=PATH ...]"
 user-invocable: true
 ---
 
@@ -305,8 +305,13 @@ folds the project's overlay when there is one, so say so beside the columns.
 
 ## `preview <name>`
 
+`--format` is `ascii` or `html`. With no flag it is `ascii`; an explicit `--format=ascii` is the
+same preview. Refuse any other value before running a verb, naming the two accepted values.
+
+### ASCII
+
 Run `locate`, then `validate` — with errors, stop and point to `check` — then `resolve` and
-`diagram`. Draw the graph in the terminal as ASCII:
+`diagram`. Draw the graph in the terminal:
 
 - **A header:** the workflow, where it came from in plain words (the project's own, an eject, an
   overlay over the built-in, the built-in), the overlays applied in order, the profile, the node
@@ -333,6 +338,19 @@ Run `locate`, then `validate` — with errors, stop and point to `check` — the
   by hand. An empty block reads "no HTML pages declared".
 
 Never print the Mermaid text itself.
+
+### HTML
+
+Run `preview-page --name=<name>` with every `--overlay` and `--profile` the person supplied. The
+verb owns the same lookup, validation and resolution as the ASCII form, writes
+`.maister/workflows/<name>.preview.html`, and opens it in the default browser. Never write or
+edit the page by hand: the engine draws it from the resolved graph with Maister's canonical HTML
+family, including its light and dark sides.
+
+Relay a refusal as the ASCII form does. On success, say where the page was written and whether
+the verb opened it. When opening was disabled or failed, tell the person to open the printed path;
+the page is complete all the same. The page may be regenerated and overwritten, starts no run,
+freezes no graph and writes no state.
 
 ---
 

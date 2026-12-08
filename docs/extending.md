@@ -23,9 +23,12 @@ definition with its companion, giving a section only to a `direct:` step that ne
 `overlay <builtin>` shows what a built-in lets an overlay attach to or disable, and then writes
 the overlay. `check` validates like `/maister:run --check` and adds checks the validator does not
 make, on the skills and agents your nodes call, on prose sections and on code changes. `nodes
-<builtin>` lists what an overlay can attach to or disable. `preview` draws the graph in the
-terminal with every guard in words. It writes only under `.maister/workflows/` and never starts a
-run.
+<builtin>` lists what an overlay can attach to or disable. `preview <name>` draws the resolved
+graph with every guard in words. Its default, and explicit `--format=ascii`, prints in the
+terminal. `--format=html` writes `.maister/workflows/<name>.preview.html` and opens it in the
+browser, using the same Maister HTML family as the dashboard and document pages. It works for a
+workflow of your own, a built-in or one with an overlay and profile applied. The generated page
+is overwritten when previewed again and never starts a run.
 
 ## A first workflow
 
